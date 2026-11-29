@@ -192,11 +192,11 @@
 	"Caption note": {
 		"prefix": "csk-caption",
 		"body": [
-			"::: {.caption-note .center}",
+			"::: {.caption-note}",
 			"$0",
 			":::"
 		],
-		"description": "Annotation caption for the element directly above it, centered (drop .center under a left-anchored table or code output)"
+		"description": "Annotation caption for the element directly above it, centered (add .left to keep it at the left edge under a table or code output)"
 	},
 	"Slide peek link": {
 		"prefix": "csk-peek",

@@ -258,11 +258,13 @@
   color: #555 !important;
   font-weight: normal !important;
 }
-/* `::: {.caption-note .center}` — centers the chip, for a caption under a
-   centered element (a display formula, a centered figure). Left stays the
-   default: tables and code output are left-anchored, and so is their note. */
-.reveal .caption-note.center,
-.reveal .columns > .column > .caption-note.center {
+/* The chip sits centered under the element it annotates.
+   `::: {.caption-note .left}` keeps it at the left edge, for a note that
+   should line up with the left edge of a table or of code output.
+   `.center` is still accepted and changes nothing: decks written before
+   1.14.0, when left was the default, use it. */
+.reveal .caption-note:not(.left),
+.reveal .columns > .column > .caption-note:not(.left) {
   /* The second selector is for a chip placed directly in a column: Quarto's
      column gutter rule (`.reveal .columns > .column > :not(ul, ol)`, which
      sets margin-left/right) is more specific than the first selector, so
