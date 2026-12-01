@@ -1323,6 +1323,12 @@ a.lightbox[href]::after {
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='black'/%3E%3C/svg%3E") no-repeat center / contain;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='black'/%3E%3C/svg%3E") no-repeat center / contain;
 }
+/* The bullet is an inline-block at the start of the item's first line. When
+   the items are separated by blank lines, Pandoc wraps their text in <p>; a
+   block there starts a new line below the bullet, so keep it inline. */
+.reveal .slide-body ul > li > p:first-child {
+  display: inline;
+}
 .reveal .slide-body ul ul > li::before,
 .reveal .slide-body ol ul > li::before {
   content: "";
