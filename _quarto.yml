@@ -1,5 +1,6 @@
 project:
   type: website
+  post-render: _extensions/rkskmt/cleanslidekit/prune-search-index.py
   render:
     - "*.qmd"
   resources:
