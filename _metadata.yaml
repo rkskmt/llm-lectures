@@ -1,4 +1,8 @@
 author: "rkskmt"
+# With fancy_lists, Pandoc reads "- (a) text" as a bullet holding a lettered
+# list: the bullet is left on a line of its own and "(a)" becomes "a.". The
+# decks use plain "1." lists only.
+from: markdown-fancy_lists
 format:
   cleanslidekit-revealjs: default
 # Lets the qmd web editor follow the deck shown in its preview; does nothing
