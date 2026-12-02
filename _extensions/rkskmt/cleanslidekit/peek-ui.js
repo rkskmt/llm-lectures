@@ -1,8 +1,14 @@
-// Slide peek: a link marked `.peek` opens ONE slide from another deck in a
-// modal overlay — no navigation, no deck controls. The student sees the single
-// slide that jogs their memory and closes it (Esc / backdrop / ×) to return to
-// where they were. This avoids sending students off into another deck where
-// they can get lost and never come back.
+// Slide peek: a link marked `.peek` opens a slide from another deck in a modal
+// overlay. The student sees the slide that jogs their memory and closes it
+// (Esc / backdrop / ×) to return to where they were. A plain link would send
+// students off into another deck where they get lost and never come back; the
+// modal always brings them back.
+//
+// Inside the modal the student may page through the peeked deck — ‹ › and the
+// arrow keys, or the slide list — when the linked slide alone lacks context.
+// Once they have moved off it, a "back to the linked slide" button appears in
+// the modal's header. Nothing in the frame leads out of that deck: Home,
+// search, Reveal's other shortcuts and links to other pages are all disabled.
 //
 // Authoring: [text](other.qmd#slide-id){.peek}, and give the target slide an
 // explicit id:  ## 見出し {#slide-id}
@@ -11,16 +17,18 @@
 // <iframe> pointed at `other.html?peek-embed=1#/slide-id`. The real deck boots
 // inside the frame and the real JS runs — so MathJax, Quarto copy buttons,
 // lightbox and even Plotly all work. Seeing `peek-embed=1`, the deck tunes
-// ITSELF: it hides its chrome, hard-disables every way to move slides
-// (keyboard, touch, controls, menu) and blocks link navigation, so the student
-// structurally cannot wander off the peeked slide. When its Reveal is ready it
-// posts `ready` (title + deck size) to the host, which drops the loader and
-// fits the frame to the deck's aspect ratio; Esc inside the frame posts
-// `close`. The host never touches the frame's document, so a peek also works
-// where host and frame are cross-origin — e.g. inside a sandboxed preview
-// iframe (sandbox="allow-scripts" gives every document a distinct opaque
-// origin, which made the old contentDocument-based approach hang on
-// "Loading…" forever).
+// ITSELF: it hides the chrome that leads out of the deck, limits Reveal's
+// keyboard to moving between slides, and blocks links to other pages. When
+// its Reveal is ready it posts `ready` (title + deck size) to the host, which
+// drops the loader and fits the frame to the deck's aspect ratio; after every
+// slide change it posts `slide` (whether it is off the linked slide); Esc
+// inside the frame posts `close`. The host posts `home` (back to the linked
+// slide) and `nav` (arrow keys pressed while the host page has the focus).
+// The host never touches the frame's document, so a peek also works where
+// host and frame are cross-origin — e.g. inside a sandboxed preview iframe
+// (sandbox="allow-scripts" gives every document a distinct opaque origin,
+// which made the old contentDocument-based approach hang on "Loading…"
+// forever).
 (function () {
   try {
     var DECK_W = 1280, DECK_H = 720;  // fallback deck size; refined from Reveal config
@@ -39,7 +47,9 @@
       closeTitle: '閉じる（Esc）',
       hint: 'Esc・背景クリック・× で閉じる',
       from: '出典：',
-      frameTitle: 'スライドプレビュー'
+      frameTitle: 'スライドプレビュー',
+      home: '参照先に戻る',
+      homeTitle: 'リンクで開いたスライドに戻る'
     } : {
       loading: 'Loading…',
       missing: 'The linked deck was not found (not rendered yet, or a broken link).',
@@ -47,7 +57,9 @@
       closeTitle: 'Close (Esc)',
       hint: 'Esc / click outside / × to close',
       from: 'From: ',
-      frameTitle: 'Slide preview'
+      frameTitle: 'Slide preview',
+      home: 'Back to linked slide',
+      homeTitle: 'Return to the slide this link opened'
     };
 
     // ================= embedded mode (this document IS the peeked slide) ====
@@ -64,16 +76,33 @@
     }
 
     function runEmbedded(requestedFrag) {
-      // strip every bit of deck chrome and the buttons slide-ui.js /
-      // search-ui.js inject, so the peek shows nothing but the slide and
-      // offers no way to navigate off it
+      // Strip the chrome that leads out of this deck: Reveal's own controls,
+      // progress bar and menu, and the Home and search buttons slide-ui.js /
+      // search-ui.js inject. The kit's ‹ n / N › nav and slide-list button
+      // stay, for moving around inside the peeked deck.
       var FRAME_STYLE = [
         '.reveal .controls, .reveal .progress, .reveal .slide-number,',
-        '.reveal .footer, .reveal .slide-menu-button, .slide-menu-button,',
+        '.reveal .slide-menu-button, .slide-menu-button,',
         '.reveal-viewport > .backarrow,',
-        '#search-btn, #slide-nav, #home-btn, #toc-btn { display: none !important; }',
+        '#search-btn, #home-btn { display: none !important; }',
+        // the footer carries the slide nav; hide any footer text beside it
+        '.reveal > .footer > :not(#slide-nav) { display: none !important; }',
+        // with Home and search gone, the list button takes Home's slot right
+        // above the slide nav (offsets: the corner cluster in custom.css)
+        '#toc-btn { bottom: 54px !important; }',
         'html, body { overflow: hidden !important; }'
       ].join('\n');
+
+      // the only keys Reveal may act on: moving between slides. Its other
+      // shortcuts leave the deck or the slide view (E print view, R scroll
+      // view, S speaker-notes window, O overview, G jump, ? help, B blackout).
+      var NAV_KEYS = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1,
+                       PageUp: 1, PageDown: 1, Home: 1, End: 1, ' ': 1, Spacebar: 1 };
+      function isNavKey(e) {
+        return !e.ctrlKey && !e.metaKey && !e.altKey && NAV_KEYS[e.key] === 1;
+      }
+
+      var homeIdx = null;  // Reveal indices of the slide the link opened
 
       function post(msg) {
         try { msg.channel = CHANNEL; window.parent.postMessage(msg, '*'); } catch (e) {}
@@ -85,25 +114,84 @@
         (document.head || document.documentElement).appendChild(st);
       } catch (e) {}
 
-      // a peek is read-only: block links that would navigate the frame away to
-      // another page (lightbox anchors are left alone — GLightbox handles them)
+      // an overlay opened inside the frame takes Esc before the peek does
+      function innerOverlayOpen() {
+        var b = document.body;
+        return !!(document.querySelector('#toc-modal.toc-open, #code-zoom-modal.code-zoom-open') ||
+                  (b && b.classList.contains('glightbox-open')));
+      }
+
+      function isSearchShortcut(e) {
+        if ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'F')) return true;
+        var t = e.target;
+        return e.key === '/' &&
+          !(t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable));
+      }
+
       try {
+        // Block links that would navigate the frame away to another page.
+        // In-deck links (`#/slide`, the slide list's items) stay in the deck,
+        // and lightbox anchors are left to GLightbox.
         document.addEventListener('click', function (e) {
           var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
           if (!a) return;
           if (a.classList.contains('lightbox') || (a.closest && a.closest('.lightbox'))) return;
+          if ((a.getAttribute('href') || '').charAt(0) === '#') return;
           e.preventDefault();
           e.stopPropagation();
         }, true);
-        // Esc pressed with focus inside the frame must close the host's modal
-        document.addEventListener('keydown', function (e) {
+        // Window capture runs before every document listener of the kit.
+        window.addEventListener('keydown', function (e) {
+          // Esc closes the slide list, code zoom or lightbox if one is open,
+          // and otherwise the host's modal
           if (e.key === 'Escape') {
+            if (innerOverlayOpen()) return;
             e.preventDefault();
             e.stopImmediatePropagation();
             post({ type: 'close' });
+            return;
           }
+          // the kit's search lists every deck of the site: keep its shortcuts
+          // from reaching search-ui.js (Ctrl+F falls back to the browser's find)
+          if (isSearchShortcut(e)) e.stopImmediatePropagation();
         }, true);
+        // the host's back button and the arrow keys it forwards
+        window.addEventListener('message', function (e) {
+          try {
+            var d = e.data;
+            if (!d || d.channel !== CHANNEL || e.source !== window.parent) return;
+            var R = window.Reveal;
+            if (!R || !R.isReady || !R.isReady()) return;
+            if (d.type === 'home' && homeIdx) R.slide(homeIdx.h, homeIdx.v || 0);
+            else if (d.type === 'nav' && d.dir === 'next') R.next();
+            else if (d.type === 'nav' && d.dir === 'prev') R.prev();
+          } catch (e2) {}
+        });
       } catch (e) {}
+
+      // The slide the link opened: an element id (the authoring convention;
+      // tried as given and percent-decoded) or a Reveal index path "h" / "h/v".
+      function resolveHome(R) {
+        var el = null;
+        var ids = [requestedFrag];
+        try { ids.push(decodeURIComponent(requestedFrag)); } catch (e) {}
+        for (var i = 0; i < ids.length && !el; i++) {
+          if (ids[i]) el = document.getElementById(ids[i]);
+        }
+        if (el && el.closest) el = el.closest('.reveal .slides section');
+        if (el) { try { return R.getIndices(el); } catch (e) {} }
+        var m = /^(\d+)(?:\/(\d+))?$/.exec(requestedFrag || '');
+        if (m) return { h: +m[1], v: m[2] ? +m[2] : 0 };
+        return null;
+      }
+
+      function reportSlide() {
+        try {
+          if (!homeIdx) return;
+          var c = Reveal.getIndices();
+          post({ type: 'slide', away: c.h !== homeIdx.h || (c.v || 0) !== (homeIdx.v || 0) });
+        } catch (e) {}
+      }
 
       function deckTitle() {
         var t = '';
@@ -121,26 +209,34 @@
         return t;
       }
 
-      // lock the deck down to a single non-navigable slide with all fragments
-      // shown (a peek is a snapshot, not a walkthrough)
+      // Limit the deck to moving between whole slides (all fragments shown:
+      // a peek is a look-up, not a walkthrough), then land on the linked slide.
       function tune() {
         try {
           var R = window.Reveal;
-          if (R && R.configure) {
+          if (!R) return;
+          if (R.configure) {
             R.configure({
               controls: false, progress: false, slideNumber: false,
-              keyboard: false, touch: false, overview: false,
-              fragments: false, help: false, autoSlide: 0, loop: false,
-              mouseWheel: false, transition: 'none'
+              keyboard: true, keyboardCondition: isNavKey,
+              touch: true, overview: false, help: false,
+              fragments: false, autoSlide: 0, loop: false,
+              mouseWheel: false, transition: 'none',
+              // slide changes inside the frame must not add entries to the
+              // host page's session history
+              history: false
             });
           }
-          // ensure we're actually on the requested slide (src hash should
-          // already have done this, but re-assert in case init raced the hash)
-          var frag = requestedFrag || window.location.hash.replace(/^#\/?/, '');
-          if (frag) {
-            try { window.location.hash = '#/' + frag; } catch (e) {}
+          homeIdx = R.getIndices ? resolveHome(R) : null;
+          // the src hash should already have opened it; re-assert in case
+          // init raced the hash
+          if (homeIdx) {
+            R.slide(homeIdx.h, homeIdx.v || 0);
+          } else if (requestedFrag) {
+            try { window.location.hash = '#/' + requestedFrag; } catch (e) {}
           }
-          if (R && R.layout) R.layout();
+          if (R.on) R.on('slidechanged', reportSlide);
+          if (R.layout) R.layout();
         } catch (e) {}
       }
 
@@ -191,10 +287,25 @@
       '  padding: 30px 18px 16px; box-sizing: border-box;',
       '  box-shadow: 0 18px 56px rgba(0,0,0,0.4);',
       '}',
+      // one line, so the back button appearing never shifts the frame down
       '#peek-source {',
       '  font-size: 0.95rem; color: #2980b9; font-weight: bold;',
       '  margin: 0 44px 10px 4px; min-height: 1.2em;',
+      '  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;',
       '}',
+      '#peek-modal.peek-away #peek-source { margin-right: 260px; }',
+      // back to the linked slide: shown once the student has paged away
+      '#peek-home {',
+      '  position: absolute; top: 12px; right: 60px; height: 34px;',
+      '  display: none; align-items: center; gap: 6px; padding: 0 14px;',
+      '  border: 1px solid #b9d8ef; border-radius: 17px;',
+      '  background: #eaf4fb; color: #2980b9; cursor: pointer;',
+      '  font: inherit; font-size: 0.85rem; font-weight: bold;',
+      '  transition: background 0.15s ease, color 0.15s ease;',
+      '}',
+      '#peek-modal.peek-away #peek-home { display: inline-flex; }',
+      '#peek-home:hover, #peek-home:focus { background: #2980b9; color: #fff; }',
+      '#peek-home svg { width: 16px; height: 16px; display: block; pointer-events: none; }',
       // prominent, obviously-clickable close button
       '#peek-close {',
       '  position: absolute; top: 10px; right: 12px; width: 38px; height: 38px;',
@@ -251,10 +362,47 @@
       return !!(modal && modal.classList.contains('peek-open'));
     }
 
+    // whether the peeked deck is off the linked slide (shows the back button)
+    function setAway(away) {
+      var modal = document.getElementById('peek-modal');
+      if (modal) modal.classList.toggle('peek-away', !!away);
+    }
+
+    function postToFrame(msg) {
+      try {
+        if (!activeFrame || !activeFrame.contentWindow) return;
+        msg.channel = CHANNEL;
+        activeFrame.contentWindow.postMessage(msg, '*');
+      } catch (e) {}
+    }
+
+    // keys go to whichever document has the focus; the peeked deck needs it
+    // for its arrow keys and slide list
+    function focusFrame() {
+      try { if (activeFrame) activeFrame.focus(); } catch (e) {}
+    }
+
+    function backToLinkedSlide() {
+      postToFrame({ type: 'home' });
+      focusFrame();
+    }
+
+    // arrow keys pressed while the host page has the focus (e.g. after a click
+    // on the modal's header): which way to move the peeked deck
+    function navDirection(e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return null;
+      var k = e.key;
+      if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' ||
+          k === ' ' || k === 'Spacebar') return 'next';
+      if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp') return 'prev';
+      return null;
+    }
+
     function closePeek() {
       openSeq++;
       var modal = document.getElementById('peek-modal');
       if (modal) modal.classList.remove('peek-open');
+      setAway(false);
       if (pendingTimer) { clearTimeout(pendingTimer); pendingTimer = null; }
       activeFrame = null;
       frameAspect = null;
@@ -274,6 +422,12 @@
       modal.innerHTML =
         '<div id="peek-panel">' +
         '<button id="peek-close" type="button" aria-label="' + T.closeLabel + '" title="' + T.closeTitle + '">×</button>' +
+        // an SVG arrow, not the ↩ glyph, which some platforms draw as emoji
+        '<button id="peek-home" type="button" title="' + T.homeTitle + '">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg>' +
+        '<span>' + T.home + '</span></button>' +
         '<div id="peek-source"></div>' +
         '<div id="peek-frame-wrap"><div id="peek-loading">' + T.loading + '</div></div>' +
         '<div id="peek-hint">' + T.hint + '</div>' +
@@ -283,6 +437,8 @@
       modal.addEventListener('click', function (e) { if (e.target === modal) closePeek(); });
       var btn = document.getElementById('peek-close');
       if (btn) btn.addEventListener('click', closePeek);
+      var home = document.getElementById('peek-home');
+      if (home) home.addEventListener('click', backToLinkedSlide);
       return modal;
     }
 
@@ -329,6 +485,7 @@
         if (!d || d.channel !== CHANNEL) return;
         if (!activeFrame || e.source !== activeFrame.contentWindow) return;
         if (d.type === 'close') { closePeek(); return; }
+        if (d.type === 'slide') { setAway(d.away); return; }
         if (d.type !== 'ready') return;
         if (pendingTimer) { clearTimeout(pendingTimer); pendingTimer = null; }
         if (typeof d.width === 'number' && d.width > 0 &&
@@ -339,6 +496,7 @@
         var source = document.getElementById('peek-source');
         if (source && d.title) source.textContent = T.from + d.title;
         removeLoading();
+        focusFrame();
       } catch (e2) {}
     });
 
@@ -349,6 +507,7 @@
       if (source) source.textContent = '';
       if (wrap) wrap.innerHTML = '<div id="peek-loading">' + T.loading + '</div>';
       setRevealKeyboard(false);
+      setAway(false);
       frameAspect = null;
       modal.classList.add('peek-open');
       var seq = ++openSeq;
@@ -418,14 +577,25 @@
       } catch (e2) {}
     }, true);
 
-    // Esc closes the peek (capture + stop so revealjs/search don't also react).
+    // Keys that reach the host page while the peek is open (capture + stop so
+    // revealjs/search don't also react): Esc closes the peek, and arrow keys
+    // move the peeked deck, which then takes the focus for the keys after.
+    // Keys on a focused button are left alone (Space/Enter press it).
     document.addEventListener('keydown', function (e) {
       try {
-        if (isOpen() && e.key === 'Escape') {
+        if (!isOpen()) return;
+        if (e.key === 'Escape') {
           e.preventDefault();
           e.stopImmediatePropagation();
           closePeek();
+          return;
         }
+        var dir = navDirection(e);
+        if (!dir || (e.target && e.target.closest && e.target.closest('button'))) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        postToFrame({ type: 'nav', dir: dir });
+        focusFrame();
       } catch (e2) {}
     }, true);
 

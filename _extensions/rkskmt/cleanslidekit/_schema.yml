@@ -26,7 +26,7 @@ classes:
   hl:
     description: "Inline highlight span (white-on-blue marker). Usually produced by the `==text==` shorthand (hl.lua) rather than written directly."
   peek:
-    description: "On a cross-deck link, opens that single target slide in a modal overlay, fully rendered, without navigating away. Give the target slide an id: `## Heading {#slide-id}`."
+    description: "On a cross-deck link, opens the target slide in a modal overlay, fully rendered, without navigating away. Inside the modal the student can page through that deck (arrows, slide list) and return to the linked slide; closing always lands back on the current slide. Give the target slide an id: `## Heading {#slide-id}`."
 
   # --- Figures & image slides (Lua filters) ---
   fig-cite:
