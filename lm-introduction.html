@@ -258,7 +258,7 @@
   <script src="badge-ui.js" defer=""></script>
   <script src="toc-ui.js" defer=""></script>
   <script src="network-ui.js" defer=""></script>
-  <meta name="qmd-web-source" content="70796fc91e08108aecf2d2b4c21432c9343eb731">
+  <meta name="qmd-web-source" content="c6da873450e70c9182170c1848252cf547166845">
 </head>
 <body class="quarto-light">
   <div class="reveal">
@@ -355,7 +355,7 @@ rkskmt
 <h2>何を手がかりに見分けた？</h2>
 <div class="slide-body">
 <p>いま挙げた手の<strong>根拠</strong>を言語化しておく。</p>
-<ol start="0" type="1">
+<ol start="0">
 <li>4つの文章に「本物っぽさ」を◎○△×で採点</li>
 <li>いちばん怪しい文章の、怪しい<strong>箇所</strong>に下線 — 単語が変？　つながりが変？　意味が迷子？</li>
 <li>下線の理由を一言メモして、隣の人と見比べ。同じ箇所を挙げていたら、そこが「機械のしっぽ」</li>
@@ -485,7 +485,7 @@ rkskmt
 </table>
 <ul>
 <li>言語モデルは「次の1文字を当てる<strong>分類器</strong>」でしかない</li>
-<li>勾配降下・backprop・過学習・PyTorch の3拍子 — <span class="hl">前コースの道具がそのまま全部使える</span></li>
+<li>勾配降下・backprop・過学習 — <span class="hl">前コースの道具がそのまま全部使える</span></li>
 </ul>
 <div class="callout callout-note callout-titled callout-style-default">
 <div class="callout-body">
@@ -552,7 +552,7 @@ rkskmt
 </div>
 </div>
 <div class="fragment">
-<div id="7fc1d43f" class="cell" data-execution_count="1">
+<div id="3fb5e0e1" class="cell" data-execution_count="1">
 <div class="cell-output cell-output-display">
 <div>
 <figure>
@@ -574,7 +574,7 @@ rkskmt
 <ul>
 <li>体験ゲームの「確信」と「お手上げ」も、数えれば形になる</li>
 </ul>
-<div id="0d9613ae" class="cell" data-execution_count="2">
+<div id="039a71e3" class="cell" data-execution_count="2">
 <div class="cell-output cell-output-display">
 <div>
 <figure>
@@ -649,9 +649,9 @@ rkskmt
 <ul>
 <li><strong>勾配降下法</strong>と学習率 — 学習の背骨</li>
 <li><strong>交差エントロピー</strong> — 分類の損失。今回も主役</li>
-<li><strong>backprop / autograd</strong> — <code>loss.backward()</code> を信じて使う権利は取得済み</li>
+<li><strong>backprop</strong> — NumPy で書いた <code>backward</code>。この講義では、同じ計算を PyTorch の <code>loss.backward()</code> に任せる</li>
 <li><strong>過学習と train/val</strong> — 今回も事件を起こす（予告）</li>
-<li><strong>PyTorch の3拍子</strong> — <code>zero_grad → backward → step</code></li>
+<li><strong>学習ループ</strong> — <code>forward → backward → update</code> の繰り返し</li>
 </ul>
 <div title="忘れていても大丈夫">
 <div class="callout callout-tip callout-titled callout-style-default">
@@ -674,13 +674,13 @@ rkskmt
 <h2>演習：数えるだけの予測器</h2>
 <div class="slide-body">
 <p>『吾輩は猫である』で「猫」の次に来る文字を数え、確率の高い順に5つ表示せよ。</p>
-<ol start="0" type="1">
+<ol start="0">
 <li><a href="data/neko.txt">neko.txt</a> をダウンロードして、作業フォルダの <code>data/</code> に置く</li>
 <li><code>open("data/neko.txt", encoding="utf-8").read()</code> で全文を読み込み</li>
 <li><code>find</code> で「猫」の位置を順に探し、その次の1文字を辞書で数える（<code>collections.Counter</code> 可）</li>
 <li>回数の多い順に5件、「文字：回数」で表示</li>
 </ol>
-<div id="0f56ad89" class="cell" data-execution_count="3">
+<div id="ef238ea3" class="cell" data-execution_count="3">
 <details class="code-fold">
 <summary>解答例を見る</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a aria-label="1"></a><span class="im">from</span> collections <span class="im">import</span> Counter</span>
@@ -734,7 +734,7 @@ rkskmt
 <p>以下の問題を<strong>Pythonコード</strong>で解け。</p>
 <h3 id="問題1尖りと平らを実測する">問題1：尖りと平らを実測する</h3>
 <p>『吾輩は猫である』で、「であ」の次に来る文字と「、」の次に来る文字をそれぞれ数え、<strong>候補の種類数</strong>と<strong>1位の文字とその確率</strong>を表示せよ。</p>
-<ol start="0" type="1">
+<ol start="0">
 <li><a href="data/neko.txt">neko.txt</a> を <code>data/</code> に置く（演習と同じ）</li>
 <li>演習のコードの「猫」を「であ」「、」に替えて数える（次の文字の位置は <code>i + len(文脈)</code>）</li>
 <li>種類数は <code>len(nxt)</code>、1位は <code>nxt.most_common(1)</code> で取り、「種類数」「1位の文字：確率」を表示</li>
@@ -745,7 +745,7 @@ rkskmt
 <section id="解答例" class="slide level2">
 <h2>解答例</h2>
 <div class="slide-body">
-<div id="a6927bc9" class="cell" data-execution_count="4">
+<div id="ea26be3f" class="cell" data-execution_count="4">
 <details class="code-fold">
 <summary>解答例を見る</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a aria-label="1"></a><span class="im">from</span> collections <span class="im">import</span> Counter</span>

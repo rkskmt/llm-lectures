@@ -805,13 +805,6 @@
     "text": "問題を分類器の形に直す\n\n\n「次の1文字を当てる」を、見慣れた形に並べ直す\n分類器＝入力から各選択肢の確率を出す機械（30秒リキャップ）\n\n\n\n\n\nMNIST\n今日\n\n\n\n\n入力 \\(x\\)\n画像（784次元）\nいまの文字（1つ）\n\n\n出力\n10クラスの確率\n75クラスの確率\n\n\n訓練データ\n(画像, 正解の数字)\n(いまの文字, 次の文字)\n\n\n損失\n交差エントロピー\n交差エントロピー\n\n\n\n\n訓練データは前回のバイグラムの組そのもの：11,428組の (いまの文字, 次の文字)"
   },
   {
-    "objectID": "bigram-neural.html#道具箱の再点検-pytorch",
-    "href": "bigram-neural.html#道具箱の再点検-pytorch",
-    "title": "学習で当てる",
-    "section": "道具箱の再点検 — PyTorch",
-    "text": "道具箱の再点検 — PyTorch\n\n\n今日から PyTorch を使う。基本の箱は tensor — NumPy 配列の親戚で、作り方も演算もほぼ同じ感覚\n\n\nimport torch\n\na = torch.tensor([[1.0, 2.0], [3.0, 4.0]])\nb = torch.tensor([10.0, 100.0])\nprint(a.shape)          # 形の確認も同じ\nprint(a @ b)            # 行列×ベクトルも @ 一発\n\ntorch.Size([2, 2])\ntensor([210., 430.])\n\n\n\nここまでは NumPy と見た目が違うだけ。ではなぜわざわざ乗り換えるのか — tensor には決定的な特技が1つある"
-  },
-  {
     "objectID": "bigram-neural.html#peek-autograd",
     "href": "bigram-neural.html#peek-autograd",
     "title": "学習で当てる",
@@ -1425,7 +1418,7 @@
     "href": "lm-introduction.html#どこかで見た形-mnist-との再会",
     "title": "ことばを当てる機械",
     "section": "どこかで見た形 — MNIST との再会",
-    "text": "どこかで見た形 — MNIST との再会\n\n\n\n\n\n手書き数字（前コースの最終回）\n言語モデル\n\n\n\n\n入力\n画像（28×28の数値）\nここまでの文章\n\n\n出力\n10本の棒（確率分布）\n語彙全体ぶんの棒（確率分布）\n\n\n意味\n「どの数字か」\n「次の1文字は何か」\n\n\n損失\n交差エントロピー\n交差エントロピー\n\n\n\n\n言語モデルは「次の1文字を当てる分類器」でしかない\n勾配降下・backprop・過学習・PyTorch の3拍子 — 前コースの道具がそのまま全部使える\n\n\n\n\n\n\n\nノート\n\n\n本当に新しい概念は2つだけ：埋め込み（ことばを数にする）と注意（どこを見るか）。 それ以外は全部、知っている部品の組み替えで済む。"
+    "text": "どこかで見た形 — MNIST との再会\n\n\n\n\n\n手書き数字（前コースの最終回）\n言語モデル\n\n\n\n\n入力\n画像（28×28の数値）\nここまでの文章\n\n\n出力\n10本の棒（確率分布）\n語彙全体ぶんの棒（確率分布）\n\n\n意味\n「どの数字か」\n「次の1文字は何か」\n\n\n損失\n交差エントロピー\n交差エントロピー\n\n\n\n\n言語モデルは「次の1文字を当てる分類器」でしかない\n勾配降下・backprop・過学習 — 前コースの道具がそのまま全部使える\n\n\n\n\n\n\n\nノート\n\n\n本当に新しい概念は2つだけ：埋め込み（ことばを数にする）と注意（どこを見るか）。 それ以外は全部、知っている部品の組み替えで済む。"
   },
   {
     "objectID": "lm-introduction.html#体験君も言語モデル",
@@ -1481,7 +1474,7 @@
     "href": "lm-introduction.html#持ち物の確認",
     "title": "ことばを当てる機械",
     "section": "持ち物の確認",
-    "text": "持ち物の確認\n\n前コースから持ってくる道具（全部使う）：\n\n勾配降下法と学習率 — 学習の背骨\n交差エントロピー — 分類の損失。今回も主役\nbackprop / autograd — loss.backward() を信じて使う権利は取得済み\n過学習と train/val — 今回も事件を起こす（予告）\nPyTorch の3拍子 — zero_grad → backward → step\n\n\n\n\n\n\n\n\n忘れていても大丈夫\n\n\n名前を見て「なんだっけ」となっても問題ない。どの道具も、使う回が来たらその場でもう一度説明する。 この一覧は「これから再会する顔ぶれ」の予告編にすぎない。"
+    "text": "持ち物の確認\n\n前コースから持ってくる道具（全部使う）：\n\n勾配降下法と学習率 — 学習の背骨\n交差エントロピー — 分類の損失。今回も主役\nbackprop — NumPy で書いた backward。この講義では、同じ計算を PyTorch の loss.backward() に任せる\n過学習と train/val — 今回も事件を起こす（予告）\n学習ループ — forward → backward → update の繰り返し\n\n\n\n\n\n\n\n\n忘れていても大丈夫\n\n\n名前を見て「なんだっけ」となっても問題ない。どの道具も、使う回が来たらその場でもう一度説明する。 この一覧は「これから再会する顔ぶれ」の予告編にすぎない。"
   },
   {
     "objectID": "lm-introduction.html#演習数えるだけの予測器",
@@ -1593,7 +1586,7 @@
     "href": "multihead-ffn.html#練習問題",
     "title": "束ねて、考える",
     "section": "練習問題",
-    "text": "練習問題\n\n以下の問題をPythonコードで解け。\n問題1：形を追いかける\nMultiHead(n_embd=96, n_head=4, block_size=64) に torch.randn(2, 10, 96) を入れたとき、次の形を先に紙で予想してから検算せよ。\n\n各ヘッドの出力（h(x) 1本ぶん）\ntorch.cat([...], dim=-1) の直後\nproj を通った最終出力\n\nforward に print を差し込んで確認すること。\n問題2：パラメータの勘定\nMultiHead(n_embd=96, n_head=4, block_size=64) のパラメータ総数を手で計算してから、sum(p.numel() for p in mh.parameters()) と一致させよ。\n\nヘッド1本：query・key・value（各 96×24、バイアスなし）\nヘッド4本ぶんに proj（96×96＋バイアス96）を足す\n合計をコードと突き合わせ（ズレたらどの部品を数え忘れたか探す）"
+    "text": "練習問題\n\n以下の問題をPythonコードで解け。\n問題1：形を追いかける\nMultiHead(n_embd=96, n_head=4, block_size=64) に torch.randn(2, 10, 96) を入れたとき、次の形を先に紙で予想してから検算せよ。\n\n各ヘッドの出力（h(x) 1本ぶん）\ntorch.cat([...], dim=-1) の直後\nproj を通った最終出力\n\nforward に print を差し込んで確認すること。\n問題2：パラメータの勘定\nMultiHead(n_embd=96, n_head=4, block_size=64) のパラメータ総数を計算してから、sum(p.numel() for p in mh.parameters()) と一致させよ。\n\nヘッド1本：query・key・value（各 96×24、バイアスなし）\nヘッド4本ぶんに proj（96×96＋バイアス96）を足す\n合計をコードと突き合わせ（ズレたらどの部品を数え忘れたか探す）"
   },
   {
     "objectID": "multihead-ffn.html#解答例",
@@ -1713,13 +1706,6 @@
     "title": "スケーリング則の直感",
     "section": "「大きくする」＝ ベクトルの幅を広げる",
     "text": "「大きくする」＝ ベクトルの幅を広げる\n\n\n自作GPTの各文字は、幅 \\(d\\) のベクトルで旅をする — コードでは n_embd=d\n幅が広いほど、1文字について同時に持てる手がかりを増やせる\n行列は「幅 × 幅」のマスを持つため、幅を広げると部品は急に増える\n層数・ヘッド数・窓の長さは固定し、今回はこの幅だけを変える"
-  },
-  {
-    "objectID": "scaling-appendix.html#幅16倍部品は約26倍",
-    "href": "scaling-appendix.html#幅16倍部品は約26倍",
-    "title": "スケーリング則の直感",
-    "section": "幅16倍、部品は約26倍",
-    "text": "幅16倍、部品は約26倍\n\n\n\n\n\n\n\n\n\n\n\n\\(d\\): 12 → 192 は 16倍 ／ パラメータ: 80,613 → 2,073,573 は 約25.7倍"
   },
   {
     "objectID": "scaling-appendix.html#公平に競わせる",
@@ -1944,5 +1930,12 @@
     "title": "スケーリング則の直感",
     "section": "幅16倍、部品はそれ以上",
     "text": "幅16倍、部品はそれ以上\n\n\n\n\n\n\n\n\n\n\n\n\\(d\\) は 12 → 192 の 16倍。パラメータはそれより大きな倍率で増える（棒の上の数字）"
+  },
+  {
+    "objectID": "bigram-neural.html#道具箱に足すもの-pytorch",
+    "href": "bigram-neural.html#道具箱に足すもの-pytorch",
+    "title": "学習で当てる",
+    "section": "道具箱に足すもの — PyTorch",
+    "text": "道具箱に足すもの — PyTorch\n\n\n今日から PyTorch を使う。基本の箱は tensor — NumPy 配列の親戚で、作り方も演算もほぼ同じ感覚\n\n\nimport torch\n\na = torch.tensor([[1.0, 2.0], [3.0, 4.0]])\nb = torch.tensor([10.0, 100.0])\nprint(a.shape)          # 形の確認も同じ\nprint(a @ b)            # 行列×ベクトルも @ 一発\n\ntorch.Size([2, 2])\ntensor([210., 430.])\n\n\n\nここまでは NumPy と見た目が違うだけ。ではなぜわざわざ乗り換えるのか — tensor には決定的な特技が1つある"
   }
 ]
