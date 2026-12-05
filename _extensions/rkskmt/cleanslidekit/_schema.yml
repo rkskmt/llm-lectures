@@ -48,7 +48,7 @@ classes:
   takeaway:
     description: "A large, centered key-message box for the end of a slide; it stays in normal flow, so it never overlaps taller content. Add .dark for white text on a black fill. Attribute: title (takeaway.lua), a small tag on the frame's top-left shoulder."
   caption-note:
-    description: "An annotation caption for whatever sits directly above it (a table, a figure, a code block). The chip shrinks to its content; the body may be a paragraph, several paragraphs, or a list. The chip is centered; add .left to keep it at the left edge, in line with a table or code output above it. (.center is still accepted and changes nothing.)"
+    description: "An annotation caption for whatever sits directly above it (a table, a figure, a code block). The chip shrinks to its content; the body may be a paragraph, several paragraphs, or a list. The chip and its lines are centered (a list inside stays left-aligned); add .left to keep chip and text at the left edge, in line with a table or code output above it, and for a several-sentence note that reads code or output line by line. (.center is still accepted and changes nothing.)"
   table-compact:
     description: "Wraps a small markdown table so it keeps its natural width and sits centered instead of stretching across the slide."
   table-style:
