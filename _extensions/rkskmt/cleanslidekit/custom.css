@@ -1940,3 +1940,15 @@ a.lightbox[href]::after {
   #scroll-hint{animation:scroll-hint-still 2.2s ease forwards}
 }
 @keyframes scroll-hint-still{0%{opacity:0}15%{opacity:1}80%{opacity:1}100%{opacity:0}}
+
+/* Double-struck letters for \mathbb{} (double-struck.js registers the font
+   with MathJax as class MJXc-csk-ds-R). The @font-face lives here, not in
+   the script: a Quarto website copies a file into its output only when a
+   page or a stylesheet names it, and the src of the @font-face below is
+   what names the font. (Quarto also reads the url references inside CSS
+   comments, so a comment here must not write an empty one.) A browser
+   downloads the font only when a page draws one of its letters.
+   font-display: block hides a letter until the font is there; the
+   fallback would draw a plain w, which reads as a scalar. */
+@font-face{font-family:"CSK DoubleStruck";src:url("double-struck.woff2") format("woff2");font-display:block}
+.MJXc-csk-ds-R{font-family:"CSK DoubleStruck"}
