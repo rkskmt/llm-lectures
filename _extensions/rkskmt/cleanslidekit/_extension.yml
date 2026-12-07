@@ -1,6 +1,6 @@
 title: CleanSlideKit RevealJS
 author: rkskmt
-version: 1.16.1
+version: 1.17.0
 quarto-required: ">=1.4.0"
 contributes:
   formats:
@@ -41,10 +41,14 @@ contributes:
         - badge-ui.js
         - toc-ui.js
         - network-ui.js
+        - double-struck.js
+        - double-struck.woff2
       include-in-header:
         text: |
           <link rel="icon" type="image/svg+xml" href="favicon.svg">
           <link rel="stylesheet" href="custom.css">
+          <!-- Not deferred: it must set its MathJax hook before MathJax loads. -->
+          <script src="double-struck.js"></script>
           <script>
           // MathJax v2's HTML-CSS renderer (Quarto hardcodes config=TeX-AMS_HTML-full)
           // measures glyph widths in the live DOM, so when its TeX webfonts arrive
