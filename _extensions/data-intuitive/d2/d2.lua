@@ -79,6 +79,64 @@ end
 -- Counter for the diagram files
 local counter = 0
 
+-- Local patch 3: double-struck letters in labels.
+-- D2 has no math, so a label writes a double-struck letter as \mathbb{w},
+-- as the slide's math does, and expand_mathbb turns it into the Unicode
+-- letter. D2 cannot embed that letter in its SVG: its font subsetting
+-- drops every character past U+FFFF, so the browser would draw it with
+-- whatever font the viewer's device has. embed_double_struck_font adds
+-- cleanslidekit's double-struck font to the SVG as a fallback family.
+local DOUBLE_STRUCK_BMP = {
+  C = 0x2102, H = 0x210D, N = 0x2115, P = 0x2119, Q = 0x211A, R = 0x211D, Z = 0x2124
+}
+
+local function double_struck_letter(letter)
+  local b = letter:byte()
+  if b >= 0x61 then return utf8.char(0x1D552 + b - 0x61) end
+  if DOUBLE_STRUCK_BMP[letter] then return utf8.char(DOUBLE_STRUCK_BMP[letter]) end
+  return utf8.char(0x1D538 + b - 0x41)
+end
+
+local function expand_mathbb(text)
+  return (text:gsub("\\mathbb(%b{})", function (arg)
+    local letter = arg:sub(2, -2)
+    assert(letter:match("^[A-Za-z]$"),
+      "d2: \\mathbb takes one Latin letter, got \\mathbb" .. arg)
+    return double_struck_letter(letter)
+  end))
+end
+
+local function has_double_struck(text)
+  for _, c in utf8.codes(text) do
+    if c >= 0x1D538 and c <= 0x1D56B then return true end
+    for _, bmp in pairs(DOUBLE_STRUCK_BMP) do
+      if c == bmp then return true end
+    end
+  end
+  return false
+end
+
+-- 115%: the font is scaled to the TeX x-height for MathJax, which is
+-- smaller than the sans-serif and sketch fonts of a diagram.
+local function embed_double_struck_font(svg)
+  local path = quarto.utils.resolve_path("../../rkskmt/cleanslidekit/double-struck.woff2")
+  local file = io.open(path, "rb")
+  assert(file ~= nil, "d2: cannot open cleanslidekit's double-struck font at " .. path)
+  local font = quarto.base64.encode(file:read("*all"))
+  file:close()
+  local family = "cleanslidekit-double-struck"
+  local face = '@font-face { font-family: "' .. family .. '"; src: url("data:font/woff2;base64,' ..
+    font .. '"); size-adjust: 115%; }\n'
+  local n
+  svg, n = svg:gsub('font%-family:%s*"(d2%-[^"]+)";', function (d2_family)
+    return 'font-family: "' .. d2_family .. '", "' .. family .. '";'
+  end)
+  assert(n > 0, "d2: no font-family rule found in the SVG to add the double-struck font to")
+  svg, n = svg:gsub("<!%[CDATA%[", function (cdata) return cdata .. "\n" .. face end, 1)
+  assert(n == 1, "d2: no <style> CDATA block found in the SVG for the double-struck font")
+  return svg
+end
+
 -- Transform and validate options
 function setD2Options(options)
   
@@ -228,7 +286,10 @@ local function render_graph(globalOptions)
           cb.attributes.filename = pandoc.path.filename(options.file)
         end
         
-        tmpFile:write(cb.text)
+        -- Local patch 3: expand \mathbb{w} for d2 only; an echoed code
+        -- block keeps showing the source as written.
+        local d2Source = expand_mathbb(cb.text)
+        tmpFile:write(d2Source)
         tmpFile:close()
           
         -- determine path name of output file
@@ -271,6 +332,14 @@ local function render_graph(globalOptions)
               data = data:gsub('<svg ', '<svg width="' .. vb_w .. '" height="' .. vb_h .. '" ', 1)
             end
           end
+        end
+
+        -- Local patch 3: embed the double-struck font when a label uses it.
+        if has_double_struck(d2Source) then
+          assert(options.format == "svg",
+            "d2: double-struck letters need the svg format, got " .. options.format)
+          assert(data ~= nil, "d2: no output for " .. inputPath)
+          data = embed_double_struck_font(data)
         end
 
         -- default for png and gif format
