@@ -45,6 +45,8 @@ data/_code.xlsx
 /badge-ui.js
 /toc-ui.js
 /network-ui.js
+/double-struck.js
+/double-struck.woff2
 
 # author-side overfit checkpoint (decks only need ckpt_best)
 data/runs/neko/ckpt_main.pt
